@@ -19,7 +19,10 @@ cp "Report ... v1.xlsx" ~/ResultsDrop/
 make logs
 ```
 
-Output: `~/ResultsDrop/converted/<slug>-<yyyymmdd-hhmmss>/` holds `<slug>.csv` and the original workbook.
+Output in `~/ResultsDrop/converted/`:
+
+- `<slug>-<yyyymmdd-hhmmss>/` holds `<slug>.csv`, `<slug>-stats.csv` (finisher stats for that event) and the original workbook.
+- `<festival>-acquittal.pdf` and `.csv` hold charts and tables covering all events of a festival. They're rebuilt after each batch. The festival is the part of the filename before ` - N - `, for example `Report Fremantle Running Festival 2026 - 1 - Half v1`.
 
 ## Develop without the LaunchAgent
 
@@ -63,6 +66,9 @@ go run . -once path/to/a.xlsx path/to/b.xlsx     # convert specific files
 | `convert.go` | XLSX → CSV, output naming, putting failed files aside |
 | `verify.go` | Reading each CSV back to check it, plus data-quality warnings |
 | `notify.go` | Batched notifications, rate-limited alerts, choosing what a click reveals |
+| `stats.go` | Finisher stats per event: gender, age bands, average and median age, consistency checks |
+| `report.go` | Finding the latest conversion of each event and rebuilding the festival CSV and PDF |
+| `pdf.go` | PDF layout and charts |
 | `notifier/` | Swift helper app that posts notifications and opens Finder on click |
 | `launchd/*.tmpl` | LaunchAgent template filled in by `make install` |
 

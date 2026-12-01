@@ -131,6 +131,18 @@ func convertFile(src, outRoot string, raw bool) result {
 
 	res.err = safely(lg, func() error { return convertInto(src, dir, base, raw, &res, lg) })
 
+	if res.err == nil && len(res.csvs) > 0 {
+		problems, err := writeEventStats(src, res.csvs[0])
+		if err != nil {
+			lg.Warn("event stats skipped", "err", err)
+			res.warnings = append(res.warnings, "stats: "+err.Error())
+		}
+		for _, p := range problems {
+			lg.Warn("stats disagree with timing system", "detail", p)
+			res.warnings = append(res.warnings, "timing check: "+p)
+		}
+	}
+
 	if res.err != nil {
 		failed := dir + "-failed"
 		if err := os.Rename(dir, failed); err != nil {

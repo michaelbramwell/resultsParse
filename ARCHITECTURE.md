@@ -15,6 +15,8 @@ flowchart LR
     C -->|ok| O[(converted/slug-ts/)]
     C -->|error| F[(converted/slug-ts-failed/)]
     C --> B[batch]
+    B -->|rebuild touched festivals| R[acquittal report]
+    R --> P[(converted/festival-acquittal.pdf + .csv)]
     B -->|ResultsNotifier.app| N([Notification])
     N -.click.-> FD([Finder, item highlighted])
     LA[launchd agent<br/>KeepAlive] -.runs.-> L
@@ -67,6 +69,33 @@ While writing, the worker records a fingerprint `{rows, width, nonEmpty, crc32c}
 
 Errors fail the file. Warnings are logged and counted in the notification.
 
+## Acquittal stats
+
+```mermaid
+flowchart LR
+    C[verified event CSV] -->|computeEventStats| S[eventStats + check]
+    S --> E[(slug-stats.csv)]
+    O[(converted/*/)] -->|latestEvents: newest folder per festival + event no.| L[event CSVs]
+    L --> S2[eventStats x N] --> M[merge + check]
+    M --> FC[(festival-acquittal.csv)]
+    M --> PDF[renderReport] -->|checkPDF| FP[(festival-acquittal.pdf)]
+```
+
+- **Data source:** stats are computed from the verified CSV, never from the workbook directly.
+- **Identity:** `Report <festival> - <n> - <event> vN` gives the festival and the event number. The newest conversion of each event number wins, so a corrected re-drop replaces the earlier figures instead of being added twice. `-failed` folders are ignored.
+- **Who counts:** only finishers, rows whose `Finish Status` is `Finished`.
+  - Rows with `Category` = `Team of N` are relay teams. They add N runners to the totals but are excluded from age and gender, because member details aren't recorded.
+  - Ages outside 1–100 count as "not recorded".
+- **Consistency check:** `check()` requires every breakdown (gender, age bands, gender × age) to add back up to the finisher count, both per event and for the merged total. A mismatch fails the report rather than publishing wrong figures.
+- **Timing-system cross-check:** `reconcile()` compares the finisher count with the `Pos/Count` denominators, and each gender (by the file's own label) with its `Gender Pos/Count` denominators. Relay teams are compared as teams.
+  - The result is a `timing_check` row in each stats CSV (`match`, `mismatch` or `not available`) and a line in the PDF's Notes.
+  - A mismatch doesn't block the report, because the figures may still be right. Instead the notification says the report needs review, and the PDF says to check it before use.
+- **When it runs:** rebuilds happen once per batch at flush time, guarded by `reportMu`. The PDF is built in memory, checked by `checkPDF`, then written via `.part` + rename. A failed rebuild keeps the previous PDF, and the notification says it failed.
+- **Charts** follow the dataviz method:
+  - forms: ranked bars for finishers, 100% stacked bars for gender, columns for age bands and a population pyramid for gender by age;
+  - colours: blue, orange and aqua, run through the palette validator for all pairs;
+  - a table beside every chart, because the PDF is static and has no hover.
+
 ## Notifications
 
 ```mermaid
@@ -114,6 +143,7 @@ sequenceDiagram
 
 ## Design decisions
 
+- **Pure-Go PDF (`go-pdf/fpdf`):** charts are drawn as vector shapes, need no browser or font files, and render the same in CI on Linux.
 - **Go:** a single static binary, cheap goroutines, and CSV and CRC support in the standard library. The only outside dependencies are excelize (reading Excel files) and fsnotify (watching the folder).
 - **Values as displayed:** CSV cells match what Excel shows, as Excel's own "Save as CSV" does. `-raw` gives the stored values instead.
 - **`GOAMD64=v3`:** targets this Mac's i9. The CRC32C uses the CPU's SSE4.2 instruction.
@@ -122,6 +152,8 @@ sequenceDiagram
 - **The drop folder lives in `~`:** macOS restricts background access to Desktop, Documents and Downloads, so the agent would need extra permissions there.
 
 ## Limits
+
+- No geographic breakdown: the results files have no postcode, suburb or state column.
 
 - One large file is limited to one core. Profiling shows the time is split between `encoding/xml` and excelize's per-cell number formatting.
 - Legacy `.xls` files are rejected.

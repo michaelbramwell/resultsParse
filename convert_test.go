@@ -177,7 +177,7 @@ func TestRevealPaths(t *testing.T) {
 		{[]result{ok, bad}, []string{"/o/a", "/o/b-failed"}},
 	}
 	for _, c := range cases {
-		if got := revealPaths(c.in); strings.Join(got, "|") != strings.Join(c.want, "|") {
+		if got := revealPaths(c.in, nil); strings.Join(got, "|") != strings.Join(c.want, "|") {
 			t.Errorf("revealPaths = %v, want %v", got, c.want)
 		}
 	}

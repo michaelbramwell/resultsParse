@@ -56,6 +56,7 @@ func main() {
 		jobs:    make(chan string, 4096),
 		batch:   &batch{quiet: 1500 * time.Millisecond, manual: *once},
 	}
+	a.batch.report = func(rs []result) []reportResult { return rebuildReports(a.outRoot, rs) }
 
 	var wg sync.WaitGroup
 	for range max(*workers, 1) {

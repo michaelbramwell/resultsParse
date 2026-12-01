@@ -72,6 +72,7 @@ type batch struct {
 	results []result
 	quiet   time.Duration
 	manual  bool // -once mode: caller flushes explicitly
+	report  func([]result) []reportResult
 }
 
 func (b *batch) begin() {
@@ -125,14 +126,18 @@ func (b *batch) flush() {
 	if len(results) == 0 {
 		return
 	}
-	title, msg := summarize(results, took)
+	var reports []reportResult
+	if b.report != nil {
+		reports = b.report(results)
+	}
+	title, msg := summarize(results, reports, took)
 	slog.Info("batch finished", "title", title, "summary", msg)
-	notify(title, msg, revealPaths(results)...)
+	notify(title, msg, revealPaths(results, reports)...)
 }
 
 // revealPaths picks what Finder highlights on click: the CSV (or errors.txt) for one file,
-// the output folders for a batch so it stays one Finder window.
-func revealPaths(results []result) []string {
+// the output folders plus acquittal PDFs for a batch (all in one parent, so one Finder window).
+func revealPaths(results []result, reports []reportResult) []string {
 	if len(results) == 1 {
 		r := results[0]
 		switch {
@@ -149,10 +154,33 @@ func revealPaths(results []result) []string {
 			dirs = append(dirs, r.outDir)
 		}
 	}
+	for _, r := range reports {
+		if r.err == nil {
+			dirs = append(dirs, r.pdf)
+		}
+	}
 	return dirs
 }
 
-func summarize(results []result, took time.Duration) (string, string) {
+func summarize(results []result, reports []reportResult, took time.Duration) (string, string) {
+	title, msg := summarizeConversions(results, took)
+	for _, r := range reports {
+		if r.err != nil {
+			return title + "; acquittal report FAILED", fmt.Sprintf("%s report: %v. %s", r.festival, r.err, msg)
+		}
+	}
+	for _, r := range reports {
+		if len(r.warnings) > 0 {
+			return "Acquittal report needs review", fmt.Sprintf("Counts differ from the timing system: %s. %s", r.warnings[0], msg)
+		}
+	}
+	if len(reports) > 0 {
+		msg += ". Acquittal report updated."
+	}
+	return title, msg
+}
+
+func summarizeConversions(results []result, took time.Duration) (string, string) {
 	var failed []result
 	rows, warns := 0, 0
 	for _, r := range results {
