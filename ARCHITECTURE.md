@@ -3,23 +3,25 @@
 ## Overview
 
 ```mermaid
-flowchart LR
-    U([User / Finder]) -->|drop .xlsx| D[(~/ResultsDrop)]
-    D -->|fsnotify Create/Write| L[Event loop]
-    S[Startup scan] --> Q
-    L --> Q{{enqueue<br/>filter + dedupe}}
-    Q -->|jobs chan| W1[worker 1]
-    Q --> W2[worker 2]
-    Q --> Wn[worker N]
-    W1 & W2 & Wn --> C[convertFile]
-    C -->|ok| O[(converted/slug-ts/)]
-    C -->|error| F[(converted/slug-ts-failed/)]
-    C --> B[batch]
-    B -->|rebuild touched festivals| R[acquittal report]
-    R --> P[(converted/festival-acquittal.pdf + .csv)]
-    B -->|ResultsNotifier.app| N([Notification])
-    N -.click.-> FD([Finder, item highlighted])
-    LA[launchd agent<br/>KeepAlive] -.runs.-> L
+graph LR
+    U(["User / Finder"]) -->|"drop .xlsx"| D[("~/ResultsDrop")]
+    D -->|"fsnotify Create/Write"| L["Event loop"]
+    S["Startup scan"] --> Q
+    L --> Q{{"enqueue: filter + dedupe"}}
+    Q -->|"jobs chan"| W1["worker 1"]
+    Q --> W2["worker 2"]
+    Q --> Wn["worker N"]
+    W1 --> C["convertFile"]
+    W2 --> C
+    Wn --> C
+    C -->|"ok"| O[("converted/slug-ts/")]
+    C -->|"error"| F[("converted/slug-ts-failed/")]
+    C --> B["batch"]
+    B -->|"rebuild touched festivals"| R["acquittal report"]
+    R --> P[("converted/festival-acquittal.pdf + .csv")]
+    B -->|"ResultsNotifier.app"| N(["Notification"])
+    N -.->|"click"| FD(["Finder, item highlighted"])
+    LA["launchd agent, KeepAlive"] -.->|"runs"| L
 ```
 
 - **One event-loop goroutine** reads file-system events and enqueues file paths. It never does any conversion itself.
@@ -72,13 +74,15 @@ Errors fail the file. Warnings are logged and counted in the notification.
 ## Acquittal stats
 
 ```mermaid
-flowchart LR
-    C[verified event CSV] -->|computeEventStats| S[eventStats + check]
-    S --> E[(slug-stats.csv)]
-    O[(converted/*/)] -->|latestEvents: newest folder per festival + event no.| L[event CSVs]
-    L --> S2[eventStats x N] --> M[merge + check]
-    M --> FC[(festival-acquittal.csv)]
-    M --> PDF[renderReport] -->|checkPDF| FP[(festival-acquittal.pdf)]
+graph LR
+    C["verified event CSV"] -->|"computeEventStats"| S["eventStats + check"]
+    S --> E[("slug-stats.csv")]
+    O[("converted/*/")] -->|"latestEvents: newest per festival + event no."| L["event CSVs"]
+    L --> S2["eventStats x N"]
+    S2 --> M["merge + check"]
+    M --> FC[("festival-acquittal.csv")]
+    M --> PDF["renderReport"]
+    PDF -->|"checkPDF"| FP[("festival-acquittal.pdf")]
 ```
 
 - **Data source:** stats are computed from the verified CSV, never from the workbook directly.
