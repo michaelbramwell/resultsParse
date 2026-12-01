@@ -37,7 +37,7 @@ func copySample(t *testing.T, name, dir string) string {
 	t.Helper()
 	in, err := os.Open(name)
 	if err != nil {
-		t.Skipf("sample not present: %v", err)
+		t.Fatal(err)
 	}
 	defer in.Close()
 	dst := filepath.Join(dir, filepath.Base(name))
@@ -54,14 +54,15 @@ func copySample(t *testing.T, name, dir string) string {
 
 func TestConvertSampleAndDetectTampering(t *testing.T) {
 	drop := t.TempDir()
-	src := copySample(t, "Report Fremantle Running Festival 2026 - 4 - Half Relay v1.xlsx", drop)
+	// synthetic fixture; its "A1" declared range also exercises the rewrite-at-real-width path
+	src := copySample(t, "testdata/Report Sample Running Festival 2026 - 4 - Half Relay v1.xlsx", drop)
 	out := filepath.Join(drop, "converted")
 
 	res := convertFile(src, out, false)
 	if res.err != nil {
 		t.Fatalf("convert: %v", res.err)
 	}
-	if !regexp.MustCompile(`^report-fremantle-running-festival-2026-4-half-relay-v1-\d{8}-\d{6}$`).MatchString(filepath.Base(res.outDir)) {
+	if !regexp.MustCompile(`^report-sample-running-festival-2026-4-half-relay-v1-\d{8}-\d{6}$`).MatchString(filepath.Base(res.outDir)) {
 		t.Errorf("unexpected folder name %q", filepath.Base(res.outDir))
 	}
 	if _, err := os.Stat(src); !os.IsNotExist(err) {
@@ -71,13 +72,25 @@ func TestConvertSampleAndDetectTampering(t *testing.T) {
 		t.Errorf("original not archived: %v", err)
 	}
 
-	csvPath := filepath.Join(res.outDir, "report-fremantle-running-festival-2026-4-half-relay-v1.csv")
+	csvPath := filepath.Join(res.outDir, "report-sample-running-festival-2026-4-half-relay-v1.csv")
 	data, err := os.ReadFile(csvPath)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if res.rows < 1 {
 		t.Fatalf("expected data rows, got %d", res.rows)
+	}
+
+	recs := readCSV(t, csvPath)
+	for i, r := range recs {
+		if len(r) != 182 {
+			t.Fatalf("line %d has %d fields, want 182", i+1, len(r))
+		}
+	}
+	for _, want := range []string{`Smith, Jones & "Co"`, "Zoë", "Line one\nLine two"} {
+		if !hasField(recs, want) {
+			t.Errorf("edge-case value %q did not round-trip", want)
+		}
 	}
 
 	// re-derive the fingerprint, then corrupt one byte and make sure verify notices
@@ -116,7 +129,7 @@ func TestFailedConversionIsQuarantined(t *testing.T) {
 	}
 }
 
-func fingerprint(t *testing.T, path string) sheetStats {
+func readCSV(t *testing.T, path string) [][]string {
 	t.Helper()
 	f, err := os.Open(path)
 	if err != nil {
@@ -127,6 +140,23 @@ func fingerprint(t *testing.T, path string) sheetStats {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return recs
+}
+
+func hasField(recs [][]string, want string) bool {
+	for _, r := range recs {
+		for _, v := range r {
+			if v == want {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func fingerprint(t *testing.T, path string) sheetStats {
+	t.Helper()
+	recs := readCSV(t, path)
 	d := newDigest()
 	for _, r := range recs {
 		d.record(r)

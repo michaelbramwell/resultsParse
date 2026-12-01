@@ -190,7 +190,13 @@ func convertInto(src, dir, base string, raw bool, res *result, lg *slog.Logger) 
 		dst := filepath.Join(dir, name)
 
 		t = time.Now()
-		st, err := writeSheetCSV(f, sheet, dst)
+		width := sheetWidth(f, sheet)
+		st, err := writeSheetCSV(f, sheet, dst, width)
+		if err == nil && st.widest > width {
+			// non-Excel writers often declare a stale or "A1" range; redo with the real width
+			lg.Debug("declared range narrower than data, rewriting", "sheet", sheet, "declared", width, "actual", st.widest)
+			st, err = writeSheetCSV(f, sheet, dst, st.widest)
+		}
 		if err != nil {
 			return fmt.Errorf("sheet %q: %w", sheet, err)
 		}
@@ -212,8 +218,8 @@ func convertInto(src, dir, base string, raw bool, res *result, lg *slog.Logger) 
 	return nil
 }
 
-func writeSheetCSV(f *excelize.File, sheet, dst string) (sheetStats, error) {
-	st := sheetStats{width: sheetWidth(f, sheet)}
+func writeSheetCSV(f *excelize.File, sheet, dst string, width int) (sheetStats, error) {
+	st := sheetStats{width: width}
 
 	rows, err := f.Rows(sheet)
 	if err != nil {
@@ -237,6 +243,7 @@ func writeSheetCSV(f *excelize.File, sheet, dst string) (sheetStats, error) {
 		if err != nil {
 			return st, fmt.Errorf("row %d: %w", st.rows+1, err)
 		}
+		st.widest = max(st.widest, len(cols))
 		// excelize trims trailing blanks; pad so every line has the same column count
 		for len(cols) < st.width {
 			cols = append(cols, "")

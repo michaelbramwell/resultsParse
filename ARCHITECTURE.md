@@ -49,6 +49,7 @@ sequenceDiagram
 ```
 
 - Output names come from `slugify`: accents are stripped, everything else that isn't ASCII `[a-z0-9]` becomes `-`, and runs of `-` collapse into one. A workbook with several sheets gets `<slug>-<sheet>.csv` per sheet.
+- Every line is padded to the declared range width (for example `A1:FZ77` gives 182 columns). If a row turns out wider, which happens with files from non-Excel tools that declare only `A1`, the sheet is written again at the real width.
 - `.part` + rename means a half-written CSV is never visible under its final name.
 - The source file is always moved out of the drop folder, success or failure, so it is never picked up twice.
 

@@ -20,6 +20,7 @@ import (
 type sheetStats struct {
 	rows     int
 	width    int
+	widest   int // longest row before padding; > width means the declared range was wrong
 	nonEmpty int
 	sum      uint32
 }

@@ -14,7 +14,8 @@ make build                 # darwin/amd64, GOAMD64=v3
 ## Hazards
 
 - **Processing moves the source file.** Both `-once` and watch mode move the input workbook into the output folder. Never point the app at the repo root. Copy files into a temp folder first.
-- **The `Report … v1.xlsx` files in the repo root are test fixtures.** `TestConvertSampleAndDetectTampering` copies the Half Relay one. Don't move, rename or edit them. They're gitignored, so in a fresh clone that test skips itself. A skip there doesn't mean it passed.
+- **The `Report … v1.xlsx` files in the repo root are real race results** with personal data. They're gitignored. Never commit them or copy their contents into the repo.
+- **`testdata/*.xlsx` is a synthetic, anonymised fixture** (10 rows, no real names or dates) used by `TestConvertSampleAndDetectTampering`. Changing it means updating the test's expected values. Anything derived from real results must be rebuilt as a new workbook, not edited, because excelize keeps deleted text in the file.
 - **An installed copy may be running.** The LaunchAgent `com.wamc.resultsparse` watches `~/ResultsDrop`. Don't drop test files there, and don't run `make install` / `uninstall` unless the user asks.
 - **Performance numbers are unreliable.** This i9 slows itself heavily when hot. Check `pmset -g therm` (`CPU_Speed_Limit`) and compare runs only under the same thermal state.
 

@@ -23,7 +23,6 @@ jobs:
       - name: gofmt
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go vet ./...
-      # sample-workbook test skips here: the .xlsx fixtures are gitignored
       - run: go test -race -count=1 -v ./...
       - name: build darwin/amd64 (GOAMD64=v3)
         run: GOOS=darwin GOARCH=amd64 GOAMD64=v3 go build -trimpath -o /dev/null .
