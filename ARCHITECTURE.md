@@ -17,8 +17,8 @@ graph LR
     C -->|"ok"| O[("converted/slug-ts/")]
     C -->|"error"| F[("converted/slug-ts-failed/")]
     C --> B["batch"]
-    B -->|"rebuild touched festivals"| R["acquittal report"]
-    R --> P[("converted/festival-acquittal.pdf + .csv")]
+    B -->|"rebuild touched festivals"| R["participation report"]
+    R --> P[("converted/festival-participation-report.pdf + .csv")]
     B -->|"ResultsNotifier.app"| N(["Notification"])
     N -.->|"click"| FD(["Finder, item highlighted"])
     LA["launchd agent, KeepAlive"] -.->|"runs"| L
@@ -71,7 +71,9 @@ While writing, the worker records a fingerprint `{rows, width, nonEmpty, crc32c}
 
 Errors fail the file. Warnings are logged and counted in the notification.
 
-## Acquittal stats
+## Participation report
+
+The figures a client needs for a grant acquittal (their report back to the funder): finishers, gender and age.
 
 ```mermaid
 graph LR
@@ -80,9 +82,9 @@ graph LR
     O[("converted/*/")] -->|"latestEvents: newest per festival + event no."| L["event CSVs"]
     L --> S2["eventStats x N"]
     S2 --> M["merge + check"]
-    M --> FC[("festival-acquittal.csv")]
+    M --> FC[("festival-participation-report.csv")]
     M --> PDF["renderReport"]
-    PDF -->|"checkPDF"| FP[("festival-acquittal.pdf")]
+    PDF -->|"checkPDF"| FP[("festival-participation-report.pdf")]
 ```
 
 - **Data source:** stats are computed from the verified CSV, never from the workbook directly.

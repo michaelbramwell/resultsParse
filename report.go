@@ -40,7 +40,7 @@ func writeEventStats(src, csvPath string) ([]string, error) {
 
 var reportMu sync.Mutex // batches can flush concurrently; one rebuild at a time
 
-// rebuildReports refreshes the acquittal report of every festival touched by a successful conversion.
+// rebuildReports refreshes the participation report of every festival touched by a successful conversion.
 func rebuildReports(outRoot string, results []result) []reportResult {
 	festivals := map[string]bool{}
 	for _, r := range results {
@@ -62,12 +62,12 @@ func rebuildReports(outRoot string, results []result) []reportResult {
 		pdf, warnings, err := buildFestivalReport(outRoot, fest)
 		switch {
 		case err != nil:
-			slog.Error("acquittal report failed", "festival", fest, "err", err)
+			slog.Error("participation report failed", "festival", fest, "err", err)
 		default:
 			for _, w := range warnings {
-				slog.Warn("acquittal figures disagree with timing system", "festival", fest, "detail", w)
+				slog.Warn("participation figures disagree with timing system", "festival", fest, "detail", w)
 			}
-			slog.Info("acquittal report updated", "festival", fest, "pdf", pdf, "warnings", len(warnings), "took", time.Since(t).Round(time.Millisecond))
+			slog.Info("participation report updated", "festival", fest, "pdf", pdf, "warnings", len(warnings), "took", time.Since(t).Round(time.Millisecond))
 		}
 		out = append(out, reportResult{festival: fest, pdf: pdf, warnings: warnings, err: err})
 	}
@@ -139,7 +139,7 @@ type reconciliation struct {
 	problems        []string
 }
 
-// buildFestivalReport writes <festival>-acquittal.csv and .pdf into outRoot and returns the PDF path
+// buildFestivalReport writes <festival>-participation-report.csv and .pdf into outRoot and returns the PDF path
 // plus any disagreements with the timing system's totals (the report is still written; it says so).
 func buildFestivalReport(outRoot, festival string) (string, []string, error) {
 	sources, err := latestEvents(outRoot, festival)
@@ -168,7 +168,7 @@ func buildFestivalReport(outRoot, festival string) (string, []string, error) {
 		return "", nil, fmt.Errorf("festival totals: %w", err)
 	}
 
-	base := filepath.Join(outRoot, slugify(festival)+"-acquittal")
+	base := filepath.Join(outRoot, slugify(festival)+"-participation-report")
 	if err := writeStatsCSV(base+".csv", append(events, total)...); err != nil {
 		return "", nil, fmt.Errorf("write CSV: %w", err)
 	}

@@ -136,7 +136,7 @@ func (b *batch) flush() {
 }
 
 // revealPaths picks what Finder highlights on click: the CSV (or errors.txt) for one file,
-// the output folders plus acquittal PDFs for a batch (all in one parent, so one Finder window).
+// the output folders plus participation report PDFs for a batch (all in one parent, so one Finder window).
 func revealPaths(results []result, reports []reportResult) []string {
 	if len(results) == 1 {
 		r := results[0]
@@ -166,16 +166,16 @@ func summarize(results []result, reports []reportResult, took time.Duration) (st
 	title, msg := summarizeConversions(results, took)
 	for _, r := range reports {
 		if r.err != nil {
-			return title + "; acquittal report FAILED", fmt.Sprintf("%s report: %v. %s", r.festival, r.err, msg)
+			return title + "; participation report FAILED", fmt.Sprintf("%s report: %v. %s", r.festival, r.err, msg)
 		}
 	}
 	for _, r := range reports {
 		if len(r.warnings) > 0 {
-			return "Acquittal report needs review", fmt.Sprintf("Counts differ from the timing system: %s. %s", r.warnings[0], msg)
+			return "Participation report needs review", fmt.Sprintf("Counts differ from the timing system: %s. %s", r.warnings[0], msg)
 		}
 	}
 	if len(reports) > 0 {
-		msg += ". Acquittal report updated."
+		msg += ". Participation report updated."
 	}
 	return title, msg
 }

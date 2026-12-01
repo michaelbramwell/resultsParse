@@ -29,7 +29,7 @@ make build                 # darwin/amd64, GOAMD64=v3
 - **Notification text and paths go in as arguments,** to both the helper and `osascript`. Never splice them into the AppleScript source (injection risk).
 - **`notify` must never block for long or fail silently.** The helper call has a timeout and falls back to `osascript`, and the helper exits non-zero whenever a post didn't happen.
 - **Stats must reconcile.** Every breakdown goes through `eventStats.check()`. Never publish a report that fails it. `reconcile()` also cross-checks the counts against the timing system's own totals. Don't weaken or remove it; a mismatch must stay visible in the notification and the PDF.
-- **Acquittal figures count finishers only.** Relay runners are counted in totals and excluded from age and gender. Changing either definition changes what the client reports to funders, so ask first.
+- **Participation figures count finishers only.** Relay runners are counted in totals and excluded from age and gender. Changing either definition changes what the client reports to funders, so ask first.
 - **Chart colours are the validated set** (`series1`–`series3` in `pdf.go`). Run the dataviz palette validator before adding or reordering colours.
 - **Only the event loop touches fsnotify.** Workers don't share state beyond `queued` and `batch`.
 

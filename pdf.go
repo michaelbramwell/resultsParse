@@ -444,7 +444,7 @@ func renderReport(w io.Writer, festival string, events []eventStats, total event
 	d := &doc{Fpdf: pdf, tr: pdf.UnicodeTranslatorFromDescriptor("")}
 	pdf.SetMargins(margin, margin, margin)
 	pdf.SetAutoPageBreak(true, footerSpace)
-	pdf.SetTitle(festival+" acquittal summary", true)
+	pdf.SetTitle(festival+" participation report", true)
 	pdf.SetCreator("resultsparse", true)
 	pdf.SetCreationDate(now)
 	pdf.SetModificationDate(now)
@@ -452,7 +452,7 @@ func renderReport(w io.Writer, festival string, events []eventStats, total event
 		pdf.SetY(-12)
 		d.font("", 7.5)
 		d.ink(inkSecondary)
-		pdf.CellFormat(contentW/2, 4, d.tr(festival+" · Acquittal summary"), "", 0, "L", false, 0, "")
+		pdf.CellFormat(contentW/2, 4, d.tr(festival+" · Participation report"), "", 0, "L", false, 0, "")
 		pdf.CellFormat(contentW/2, 4, fmt.Sprintf("Page %d", pdf.PageNo()), "", 0, "R", false, 0, "")
 	})
 
@@ -465,7 +465,7 @@ func renderReport(w io.Writer, festival string, events []eventStats, total event
 	pdf.MultiCell(contentW, 9, d.tr(festival), "", "L", false)
 	d.font("", 10)
 	d.ink(inkSecondary)
-	pdf.CellFormat(contentW, 6, d.tr("Acquittal summary · finishers only · generated "+now.Format("2 January 2006")), "", 1, "L", false, 0, "")
+	pdf.CellFormat(contentW, 6, d.tr("Participation report · finishers only · generated "+now.Format("2 January 2006")), "", 1, "L", false, 0, "")
 	pdf.Ln(5)
 
 	mean, okMean := total.meanAge()

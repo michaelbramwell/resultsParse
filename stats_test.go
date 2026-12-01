@@ -148,7 +148,7 @@ func TestFestivalReportUsesLatestPerEvent(t *testing.T) {
 	if err := checkPDF(b); err != nil {
 		t.Fatal(err)
 	}
-	csv, err := os.ReadFile(filepath.Join(out, "fest-acquittal.csv"))
+	csv, err := os.ReadFile(filepath.Join(out, "fest-participation-report.csv"))
 	if err != nil {
 		t.Fatal(err)
 	}

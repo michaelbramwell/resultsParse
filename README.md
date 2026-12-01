@@ -22,7 +22,7 @@ make logs
 Output in `~/ResultsDrop/converted/`:
 
 - `<slug>-<yyyymmdd-hhmmss>/` holds `<slug>.csv`, `<slug>-stats.csv` (finisher stats for that event) and the original workbook.
-- `<festival>-acquittal.pdf` and `.csv` hold charts and tables covering all events of a festival. They're rebuilt after each batch. The festival is the part of the filename before ` - N - `, for example `Report Fremantle Running Festival 2026 - 1 - Half v1`.
+- `<festival>-participation-report.pdf` and `.csv` hold participation charts and tables covering all events of a festival, the figures a grant acquittal asks for. They're rebuilt after each batch. The festival is the part of the filename before ` - N - `, for example `Report Fremantle Running Festival 2026 - 1 - Half v1`.
 
 ## Develop without the LaunchAgent
 
